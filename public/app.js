@@ -177,7 +177,8 @@ const PAGES = {
     <h3>About the AI Grader</h3>
     <p>The AI Grader uses Claude, an AI model made by Anthropic. Its grades are estimates to help you improve, not official marks, and it never writes your report for you.</p>
     <h3>The team</h3>
-    <p>Yonder was made by a team of four students. <button class="link" type="button" data-go="home">Meet them on the dashboard</button>.</p>` },
+    <p>Yonder was made by a team of four students.</p>
+    <div class="team">${TEAM.map((m, i) => `<button class="mate" type="button" data-act="mate" data-i="${i}"><span class="pic" aria-hidden="true">${esc(m.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2))}</span><span class="who"><b>${esc(m.name)}</b><span>${esc(m.role)}</span></span></button>`).join("")}</div>` },
   resources: { title: "Resources", html: () => `
     <p class="lead">Everything you need beside the 8 steps.</p>
     <h3>Lab report checklist</h3>
@@ -211,7 +212,7 @@ const PAGES = {
             <p class="err" id="fbErr" hidden></p>
             <button class="btn btn-accent" type="submit" style="justify-self:start" ${S.fb.busy ? "disabled" : ""}>${S.fb.busy ? "Sending…" : "Send feedback"}</button>
           </form>`
-        : `<div class="tip"><b>Log in needed</b>Log in on the dashboard to send feedback. Until then, pass your feedback to your teacher.</div><button class="btn btn-ink" type="button" data-go="home" style="align-self:flex-start">Go to log in</button>`}` }
+        : `<div class="tip"><b>Log in needed</b>Log in to send feedback. Until then, pass your feedback to your teacher.</div><button class="btn btn-ink" type="button" data-act="login" style="align-self:flex-start">Log in</button>`}` }
 };
 
 /* ---------- state ---------- */
@@ -253,13 +254,18 @@ function go(view, s = null, p = null) {
   S.view = view; S.step = s; S.part = p; S.layer = null;
   if (view === "step" && p) { S.last = { s, p }; saveProgress(); S.open.add(s); }
   if (narrow.matches) setSide(false);
+  setMenu(false);
   closeSearch();
   render(); renderLayer();
   window.scrollTo({ top: 0 });
 }
 function setSide(open) {
   document.body.classList.toggle("side-open", open);
-  $("tabSteps").setAttribute("aria-expanded", String(open));
+  document.querySelectorAll('[data-act="side"]').forEach((b) => b.setAttribute("aria-expanded", String(open)));
+}
+function setMenu(open) {
+  document.body.classList.toggle("menu-open", open);
+  document.querySelector(".menu-btn")?.setAttribute("aria-expanded", String(open));
 }
 function measureTop() { document.documentElement.style.setProperty("--top", $("topbar").getBoundingClientRect().bottom + "px"); }
 
@@ -281,38 +287,109 @@ function renderSide() {
 
 /* ---------- views ---------- */
 
-function homeView() {
-  const st = STEPS[S.last.s - 1], pt = st.parts[S.last.p - 1], pct = Math.round(S.done.size / TOTAL_PARTS * 100);
-  const auth = S.session
-    ? `<p>You're logged in as <b>${esc(S.session.name)}</b>. Your progress is saved to your account.</p>
-       <div class="row"><button class="btn btn-ghost" type="button" data-act="account">Manage account</button><button class="link" type="button" data-act="signout">Log out</button></div>`
-    : !clerk
-    ? `<p class="muted">Accounts aren't available right now. You can still use the guide, and your progress saves in this browser.</p>`
-    : `<p class="muted">Create a free account to save your progress on any device and use the AI Grader.</p>
-       <div class="row"><button class="btn btn-ink" type="button" data-act="signup">Create account</button><button class="link" type="button" data-act="login">Log in</button></div>`;
-  return `
-    <h1 class="page-title">Dashboard</h1>
-    <div class="cards">
-      <section class="card">
-        <span class="label">Start here</span>
-        <h2>Welcome to Yonder!</h2>
-        <p class="muted">Learn the 8 parts of a great lab report, then let the AI Grader check yours.</p>
-        ${auth}
-      </section>
-      <section class="card">
-        <span class="label">Where you left off</span>
-        <button class="resume-link" type="button" data-go="step" data-s="${S.last.s}" data-p="${S.last.p}">
-          <span class="muted small">Step ${S.last.s} · ${st.title}</span><b>Part ${S.last.p}: ${pt.title}</b>
-        </button>
-        <div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div>
-        <p class="muted small">${S.done.size} of ${TOTAL_PARTS} parts done</p>
-        <button class="btn btn-accent" type="button" data-go="ai">Open AI Grader</button>
-      </section>
+function stepsGrid() {
+  return `<div class="step-grid">${STEPS.map((s) => {
+    const doneN = s.parts.filter((_, i) => S.done.has(key(s.n, i + 1))).length;
+    const state = doneN === s.parts.length ? `<span class="tag">Done</span>`
+      : doneN ? `<span class="tag soft">${doneN} of ${s.parts.length} parts</span>`
+      : `<span class="muted small">${s.parts.length} parts</span>`;
+    return `<button class="step-card" type="button" data-go="step" data-s="${s.n}"><span class="step-no">Step ${s.n}</span><b>${s.title}</b><span class="muted">${s.summary}</span>${state}</button>`;
+  }).join("")}</div>`;
+}
+
+function progressBar() {
+  const pct = Math.round(S.done.size / TOTAL_PARTS * 100);
+  return `<div class="hero-progress"><div class="meter" aria-hidden="true"><i style="width:${pct}%"></i></div><span class="muted small">${S.done.size} of ${TOTAL_PARTS} parts done</span></div>`;
+}
+
+function previewCard() {
+  const r = EXAMPLE_RESULT, ib = ibTotals(r);
+  const earned = r.rubric.reduce((n, c) => n + c.earned, 0), possible = r.rubric.reduce((n, c) => n + c.possible, 0);
+  const pct = Math.round(earned / possible * 100);
+  return `<div class="preview">
+    <div class="row between"><b>AI Grader</b><span class="badge">Example</span></div>
+    <div class="grades">
+      <div class="grade"><span class="label">Percent grade</span><b class="big">${pct}%</b><div class="meter"><i style="width:${pct}%"></i></div></div>
+      <div class="grade"><span class="label">IB MYP</span>
+        <div class="ib-grid">${r.ib.map((c) => `<div class="ib-c"><span>${c.criterion[0]}</span><b>${c.mark}</b><small>of 8</small></div>`).join("")}</div>
+        <span class="muted small">Grade ${ib.grade} of 7</span></div>
     </div>
-    <section class="stack">
-      <span class="label">Our team</span>
-      <div class="team">${TEAM.map((m, i) => `<button class="mate" type="button" data-act="mate" data-i="${i}"><span class="pic" aria-hidden="true">${esc(m.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2))}</span><span class="who"><b>${esc(m.name)}</b><span>${esc(m.role)}</span></span></button>`).join("")}</div>
+    <div class="chips">${r.suggestions.slice(0, 4).map((x) => `<span class="chip">${esc(x.label)}</span>`).join("")}</div>
+  </div>`;
+}
+
+function homeView() {
+  const pt = STEPS[S.last.s - 1].parts[S.last.p - 1];
+  const started = S.done.size > 0;
+  const sug = EXAMPLE_RESULT.suggestions[1];
+  return `
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">${S.session ? `Welcome back, ${esc(S.session.name)}` : "Science fair lab reports, made clear"}</span>
+        <h1>Write a lab report you're proud of.</h1>
+        <p class="lead">Yonder walks you through all 8 parts of a science fair lab report with examples and tips, then grades your draft against the IB MYP rubric before you hand it in.</p>
+        <div class="row">
+          ${started
+            ? `<button class="btn btn-accent btn-lg" type="button" data-go="step" data-s="${S.last.s}" data-p="${S.last.p}">Continue: ${esc(pt.title)}</button>`
+            : `<button class="btn btn-accent btn-lg" type="button" data-go="step" data-s="1" data-p="1">Start Step 1</button>`}
+          <button class="btn btn-ghost btn-lg" type="button" data-go="ai">Try the AI Grader</button>
+        </div>
+        ${started ? progressBar() : `<p class="muted small">Free for students.${clerk && !S.session ? " Create an account to save your progress on any device." : ""}</p>`}
+      </div>
+      <div class="hero-art" aria-hidden="true">${previewCard()}</div>
+    </section>
+
+    <section class="band">
+      <div><span class="eyebrow">How it works</span><h2>From blank page to a strong report</h2></div>
+      <div class="how">
+        <div class="how-item"><span class="how-no">1</span><b>Learn each part</b><p>Short lessons for all 8 parts, with weak and strong examples side by side.</p></div>
+        <div class="how-item"><span class="how-no">2</span><b>Track your progress</b><p>Mark parts done as you go. Yonder remembers where you left off.</p></div>
+        <div class="how-item"><span class="how-no">3</span><b>Grade your draft</b><p>Get a percent grade, IB MYP marks for criteria A to D, and suggestions you can tap.</p></div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="row between" style="align-items:flex-end"><div><span class="eyebrow">The guide</span><h2>The 8 parts of a lab report</h2></div><button class="link" type="button" data-go="guide">See the full guide</button></div>
+      ${stepsGrid()}
+    </section>
+
+    <section class="feature">
+      <div>
+        <span class="eyebrow">AI Grader</span>
+        <h2>Check your grade before you hand it in</h2>
+        <ul class="ticks">
+          <li>A percent grade from Yonder's checklist, or from your teacher's own rubric</li>
+          <li>IB MYP Years 2–3 marks for criteria A to D, with the level and strand that held you back</li>
+          <li>Suggestions you can tap to see how a strong report would write that part</li>
+        </ul>
+        <button class="btn btn-ink" type="button" data-go="ai">Grade my report</button>
+      </div>
+      <div class="feature-art" aria-hidden="true">
+        <div class="sheet">
+          <span class="label">${esc(sug.section)}</span>
+          <b class="sheet-title">${esc(sug.label)}</b>
+          <p class="muted">${esc(sug.why)}</p>
+          <span class="label">How the AI would write it</span>
+          <div class="write">${esc(sug.example)}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <h2>Ready to start?</h2>
+      <p>Step 1 takes about five minutes.</p>
+      <button class="btn btn-lg" type="button" data-go="step" data-s="1" data-p="1">Start Step 1</button>
     </section>`;
+}
+
+function guideView() {
+  return `<section class="page-head">
+      <span class="eyebrow">The guide</span>
+      <h1>The 8 parts of a lab report</h1>
+      <p class="lead">Work through them in order. Each step is split into short parts with tips and examples, and you can mark each part done.</p>
+      ${progressBar()}
+    </section>
+    ${stepsGrid()}`;
 }
 
 function stepView() {
@@ -370,8 +447,13 @@ function drawGraph() {
 }
 
 function render() {
-  main.innerHTML = S.view === "home" ? homeView() : S.view === "step" ? stepView() : S.view === "ai" ? aiView() : pageView();
-  document.querySelectorAll(".tab[data-go]").forEach((t) => t.setAttribute("aria-current", String(t.dataset.go === S.view)));
+  const guide = S.view === "step";
+  document.body.classList.toggle("guide-mode", guide);
+  main.innerHTML = S.view === "home" ? homeView()
+    : S.view === "guide" ? guideView()
+    : guide ? `<button class="btn btn-ghost btn-sm steps-toggle" type="button" data-act="side" aria-expanded="false">All steps</button>${stepView()}`
+    : S.view === "ai" ? aiView() : pageView();
+  document.querySelectorAll(".nav-link[data-go]").forEach((t) => t.setAttribute("aria-current", String(t.dataset.go === S.view || (guide && t.dataset.go === "guide"))));
   drawGraph();
   if (S.view === "ai") { updateAIControls(); renderAIResults(); }
   renderSide();
@@ -440,7 +522,8 @@ const INDEX = [
   ...STEPS.map((s) => ({ title: `Step ${s.n}: ${s.title}`, sub: "Step overview", text: s.summary, go: ["step", s.n, null] })),
   ...STEPS.flatMap((s) => s.parts.map((p, i) => ({ title: p.title, sub: `Step ${s.n} · ${s.title} · Part ${i + 1}`, text: p.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "), go: ["step", s.n, i + 1] }))),
   { title: "AI Grader", sub: "Grade your lab report", text: "grade grading percent IB MYP criteria feedback suggestions rubric", go: ["ai"] },
-  { title: "Dashboard", sub: "Home", text: "sign up log in where you left off team", go: ["home"] },
+  { title: "Home", sub: "Yonder", text: "home start continue where you left off sign up log in", go: ["home"] },
+  { title: "The guide", sub: "All 8 steps", text: "guide steps parts progress", go: ["guide"] },
   ...Object.entries(PAGES).map(([k, pg]) => ({ title: pg.title, sub: "Page", text: pg.html().replace(/<[^>]+>/g, " "), go: [k] })),
   ...FAQ.map(([q, a]) => ({ title: q, sub: "FAQ", text: a, go: ["faq"] }))
 ];
@@ -568,13 +651,13 @@ function updateAIControls() {
   const w = countWords(a.report);
   $("aiWords").textContent = w + (w === 1 ? " word" : " words");
   $("aiLong").hidden = w < LONG_WORDS;
-  btn.disabled = a.busy || !S.session;
-  btn.textContent = a.busy ? "Grading…" : "Grade my report";
+  btn.disabled = a.busy || (!S.session && !clerk);
+  btn.textContent = a.busy ? "Grading…" : S.session ? "Grade my report" : "Log in to grade";
   $("aiStop").hidden = !a.busy;
   $("aiTime").textContent = a.busy ? Math.round((Date.now() - a.started) / 1000) + "s" : "";
   $("aiErr").textContent = a.error; $("aiErr").hidden = !a.error;
   $("aiAvail").textContent = !S.session
-    ? `Log in on the dashboard to grade your report. Each student gets ${dailyLimit} grades a day. Until then, you're seeing an example result.`
+    ? `Log in to grade your report. Each student gets ${dailyLimit} grades a day. Until then, you're seeing an example result.`
     : `Graded by AI against the MYP Years 2–3 rubric.${a.remaining != null ? ` ${a.remaining} of ${dailyLimit} grades left today.` : ""} Grades are estimates, not official IB marks.`;
 }
 
@@ -617,7 +700,8 @@ function renderAIResults() {
 
 async function grade() {
   const a = S.ai;
-  if (!S.session || a.busy) return;
+  if (!S.session) return clerk?.openSignIn();
+  if (a.busy) return;
   a.error = countWords(a.report) < 30 ? "Paste more of your report so there's enough to grade." : "";
   if (a.error) return updateAIControls();
   a.busy = true; a.started = Date.now(); aiCtl = new AbortController();
@@ -665,11 +749,23 @@ async function loadProgress() {
     store.set("done", [...S.done]); store.set("check", [...S.check]); store.set("last", S.last);
   } else saveProgress();
 }
+function renderAccount() {
+  const el = $("account");
+  if (S.session && clerk) {
+    if (!$("userBtn")) { el.innerHTML = `<div id="userBtn"></div>`; clerk.mountUserButton($("userBtn")); }
+    return;
+  }
+  if ($("userBtn")) clerk?.unmountUserButton($("userBtn"));
+  el.innerHTML = clerk
+    ? `<button class="nav-link hide-sm" type="button" data-act="login">Log in</button><button class="btn btn-ink btn-sm" type="button" data-act="signup">Get started</button>`
+    : `<button class="btn btn-ink btn-sm" type="button" data-go="guide">Get started</button>`;
+}
 function onUser(user) {
   const next = user ? { id: user.id, name: user.firstName || user.fullName || user.primaryEmailAddress?.emailAddress?.split("@")[0] || "you" } : null;
   const changed = next?.id !== S.session?.id;
   S.session = next;
   if (!next) S.ai.remaining = null;
+  renderAccount();
   if (next && changed) loadProgress().catch(() => {}).finally(render);
   else render();
 }
@@ -695,7 +791,7 @@ async function initAccounts() {
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
       accessToken: async () => (await clerk.session?.getToken()) ?? null
     });
-  } catch { clerk = null; sb = null; return render(); }
+  } catch { clerk = null; sb = null; renderAccount(); return render(); }
   onUser(clerk.user);
   clerk.addListener(({ user }) => { if ((user?.id ?? null) !== (S.session?.id ?? null)) onUser(user); });
 }
@@ -710,6 +806,7 @@ document.addEventListener("click", (e) => {
   const a = t.closest("[data-act]"); if (!a) return;
   switch (a.dataset.act) {
     case "side": return setSide(!document.body.classList.contains("side-open"));
+    case "menu": return setMenu(!document.body.classList.contains("menu-open"));
     case "side-close": return setSide(false);
     case "toggle": { const n = +a.dataset.s; S.open.has(n) ? S.open.delete(n) : S.open.add(n); return renderSide(); }
     case "signup": return clerk?.openSignUp();
@@ -792,5 +889,6 @@ window.addEventListener("resize", measureTop);
 /* ---------- boot ---------- */
 measureTop();
 setSide(!narrow.matches);
+renderAccount();
 render();
 initAccounts();

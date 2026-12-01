@@ -13,23 +13,25 @@
 <script src="/app.js" defer></script>
 </head>
 <body>
-<header class="topbar" id="topbar">
-  <div class="bar1">
-    <button class="brand" type="button" data-go="home">Yonder</button>
-    <div class="search">
-      <input id="q" type="search" placeholder="Search steps, parts and tips" autocomplete="off" aria-label="Search the site">
-      <div class="results" id="qResults" hidden></div>
+<header class="site-head" id="topbar">
+  <div class="head-in">
+    <button class="logo" type="button" data-go="home" aria-label="Yonder home"><span class="logo-mark" aria-hidden="true"></span><span>Yonder</span></button>
+    <div class="head-panel">
+      <nav class="nav" aria-label="Main">
+        <button class="nav-link" type="button" data-go="guide">Guide</button>
+        <button class="nav-link" type="button" data-go="ai">AI Grader</button>
+        <button class="nav-link" type="button" data-go="resources">Resources</button>
+        <button class="nav-link" type="button" data-go="faq">FAQ</button>
+        <button class="nav-link" type="button" data-go="about">About</button>
+      </nav>
+      <div class="search">
+        <input id="q" type="search" placeholder="Search the guide" autocomplete="off" aria-label="Search the guide">
+        <div class="results" id="qResults" hidden></div>
+      </div>
     </div>
+    <div class="account" id="account"></div>
+    <button class="menu-btn" type="button" data-act="menu" aria-expanded="false">Menu</button>
   </div>
-  <nav class="tabs" aria-label="Main">
-    <button class="tab" id="tabSteps" type="button" data-act="side" aria-expanded="true">Steps</button>
-    <button class="tab" type="button" data-go="home">Dashboard</button>
-    <button class="tab" type="button" data-go="ai">AI Grader</button>
-    <button class="tab" type="button" data-go="about">About Us</button>
-    <button class="tab" type="button" data-go="resources">Resources</button>
-    <button class="tab" type="button" data-go="faq">FAQ</button>
-    <button class="tab" type="button" data-go="contact">Contact</button>
-  </nav>
 </header>
 
 <aside class="side" id="side" aria-label="Steps">
@@ -39,7 +41,31 @@
 <div class="side-scrim" data-act="side-close"></div>
 
 <div class="shell"><main id="main"></main></div>
-<p class="proto-note">Yonder · a science fair lab report guide</p>
+
+<footer class="site-foot">
+  <div class="foot-in">
+    <div class="foot-brand">
+      <button class="logo" type="button" data-go="home"><span class="logo-mark" aria-hidden="true"></span><span>Yonder</span></button>
+      <p>A step-by-step guide to writing a science fair lab report, with an AI grader that checks yours against the IB MYP rubric.</p>
+    </div>
+    <div class="foot-col"><b>Guide</b>
+      <button type="button" data-go="guide">All 8 steps</button>
+      <button type="button" data-go="step" data-s="2" data-p="3">Writing a hypothesis</button>
+      <button type="button" data-go="step" data-s="6" data-p="2">Plotting a graph</button>
+      <button type="button" data-go="resources">Report checklist</button>
+    </div>
+    <div class="foot-col"><b>Tools</b>
+      <button type="button" data-go="ai">AI Grader</button>
+      <button type="button" data-go="resources">Resources</button>
+    </div>
+    <div class="foot-col"><b>Yonder</b>
+      <button type="button" data-go="about">About</button>
+      <button type="button" data-go="faq">FAQ</button>
+      <button type="button" data-go="contact">Contact</button>
+    </div>
+  </div>
+  <div class="foot-base"><span>© 2026 Yonder</span><span>Grades are AI estimates, not official IB marks.</span></div>
+</footer>
 <div id="layer"></div>
 </body>
 </html>
