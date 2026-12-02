@@ -124,25 +124,11 @@ const STEPS = [
 ].map((s, i) => ({ ...s, n: i + 1 }));
 const TOTAL_PARTS = STEPS.reduce((n, s) => n + s.parts.length, 0);
 
-// Round avatar of a person in a suit, for teammates without a photo
-const SUIT_AVATAR = `<svg class="avatar" viewBox="0 0 100 100" aria-hidden="true">
-  <circle cx="50" cy="50" r="50" fill="var(--accent)"/>
-  <clipPath id="avClip"><circle cx="50" cy="50" r="50"/></clipPath>
-  <g clip-path="url(#avClip)">
-    <circle cx="50" cy="38" r="17" fill="#f4f6f8"/>
-    <path d="M14 100 Q16 70 40 64 L50 62 L60 64 Q84 70 86 100 Z" fill="#1f2a3a"/>
-    <path d="M42 63 L50 88 L58 63 L50 61 Z" fill="#fff"/>
-    <path d="M48 64 L52 64 L51.5 68 L48.5 68 Z" fill="#c8322a"/>
-    <path d="M48.5 68 L51.5 68 L53.5 82 L50 88 L46.5 82 Z" fill="#c8322a"/>
-    <path d="M42 63 L37 74 L42 77 L50 90 M58 63 L63 74 L58 77 L50 90" fill="none" stroke="#111823" stroke-width="1.2" stroke-linejoin="round"/>
-  </g>
-</svg>`;
-
 const TEAM = [
-  { name: "Teammate 1", role: "Content", photo: "/team/1.webp", bio: "Wrote the 8 steps, the examples and the tips, and checked them against the science lab report guide and the IB MYP rubric." },
-  { name: "Teammate 2", role: "Design", photo: "/team/2.webp", bio: "Chose the look of the site, sketched every page and made sure each one takes as few clicks as possible." },
-  { name: "Teammate 3", role: "Builder", photo: "/team/3.webp", bio: "Put the pages together, from the guide and checkpoints to the resources, FAQ and contact form." },
-  { name: "Teammate 4", role: "Programmer", avatar: true, bio: "Coded the site, the accounts and the AI Grader, and tested it with sample lab reports to make the feedback useful." }
+  { name: "Bowen", role: "Content", photo: "/team/1.webp", bio: "Wrote the 8 steps, the examples and the tips, and checked them against the science lab report guide and the IB MYP rubric." },
+  { name: "Diode", role: "Design", photo: "/team/2.webp", bio: "Chose the look of the site, sketched every page and made sure each one takes as few clicks as possible." },
+  { name: "Jordan", role: "Builder", photo: "/team/3.webp", bio: "Put the pages together, from the guide and checkpoints to the resources, FAQ and contact form." },
+  { name: "Brandon", role: "Programmer", icon: "B", bio: "Coded the site, the accounts and the AI Grader, and tested it with sample lab reports to make the feedback useful." }
 ];
 
 const CHECKLIST = [
@@ -192,7 +178,7 @@ const PAGES = {
     <p>The AI Grader uses Claude, an AI model made by Anthropic. Its grades are estimates to help you improve, not official marks, and it never writes your report for you.</p>
     <h3>The team</h3>
     <p>Yonder was made by a team of four students. Tap a card to see what each person did.</p>
-    <div class="team">${TEAM.map((m, i) => `<button class="mate" type="button" data-act="mate" data-i="${i}"><span class="pic" aria-hidden="true">${m.photo ? `<img src="${m.photo}" alt="" loading="lazy" width="480" height="480">` : SUIT_AVATAR}</span><span class="who"><b>${esc(m.name)}</b><span>${esc(m.role)}</span></span></button>`).join("")}</div>` },
+    <div class="team">${TEAM.map((m, i) => `<button class="mate" type="button" data-act="mate" data-i="${i}"><span class="pic" aria-hidden="true">${m.photo ? `<img src="${m.photo}" alt="" loading="lazy" width="480" height="480">` : esc(m.icon || m.name[0])}</span><span class="who"><b>${esc(m.name)}</b><span>${esc(m.role)}</span></span></button>`).join("")}</div>` },
   resources: { title: "Resources", html: () => `
     <p class="lead">Everything you need beside the 8 steps.</p>
     <h3>Lab report checklist</h3>

@@ -131,7 +131,6 @@ label.f { display: grid; gap: 4px; font-size: 13px; font-weight: 700; color: var
 .mate:hover { box-shadow: 0 0 0 1.5px var(--ink); transform: translateY(-2px); }
 .mate .pic { aspect-ratio: 1; width: 100%; border-radius: 14px; overflow: hidden; background: var(--mint); color: var(--mint-ink); display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: clamp(48px, 9vw, 88px); line-height: 1; }
 .mate .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mate .pic .avatar { width: 62%; height: auto; display: block; }
 .mate .who { display: grid; gap: 2px; min-width: 0; padding: 0 4px; }
 .mate b { font-weight: 700; }
 .mate .who span { font-size: 13px; color: var(--muted); }
