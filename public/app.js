@@ -125,10 +125,10 @@ const STEPS = [
 const TOTAL_PARTS = STEPS.reduce((n, s) => n + s.parts.length, 0);
 
 const TEAM = [
-  { name: "Teammate 1", role: "Project lead", bio: "Planned Yonder, kept the team on schedule and turned the lab report guide into the 8 steps you see in the sidebar." },
-  { name: "Teammate 2", role: "Researcher", bio: "Checked every step against the science lab report guide and the IB MYP rubric, and wrote the examples and tips." },
-  { name: "Teammate 3", role: "Designer", bio: "Sketched the dashboard, chose the look of the site and made sure every page takes as few clicks as possible." },
-  { name: "Teammate 4", role: "Developer", bio: "Built the site and the AI Grader, and tested it with sample lab reports to make the feedback useful." }
+  { name: "Teammate 1", role: "Content", photo: "/team/1.webp", bio: "Wrote the 8 steps, the examples and the tips, and checked them against the science lab report guide and the IB MYP rubric." },
+  { name: "Teammate 2", role: "Design", photo: "/team/2.webp", bio: "Chose the look of the site, sketched every page and made sure each one takes as few clicks as possible." },
+  { name: "Teammate 3", role: "Builder", photo: "/team/3.webp", bio: "Put the pages together, from the guide and checkpoints to the resources, FAQ and contact form." },
+  { name: "Teammate 4", role: "Programmer", icon: "B", bio: "Coded the site, the accounts and the AI Grader, and tested it with sample lab reports to make the feedback useful." }
 ];
 
 const CHECKLIST = [
@@ -177,8 +177,8 @@ const PAGES = {
     <h3>About the AI Grader</h3>
     <p>The AI Grader uses Claude, an AI model made by Anthropic. Its grades are estimates to help you improve, not official marks, and it never writes your report for you.</p>
     <h3>The team</h3>
-    <p>Yonder was made by a team of four students.</p>
-    <div class="team">${TEAM.map((m, i) => `<button class="mate" type="button" data-act="mate" data-i="${i}"><span class="pic" aria-hidden="true">${esc(m.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2))}</span><span class="who"><b>${esc(m.name)}</b><span>${esc(m.role)}</span></span></button>`).join("")}</div>` },
+    <p>Yonder was made by a team of four students. Tap a card to see what each person did.</p>
+    <div class="team">${TEAM.map((m, i) => `<button class="mate" type="button" data-act="mate" data-i="${i}"><span class="pic" aria-hidden="true">${m.photo ? `<img src="${m.photo}" alt="" loading="lazy" width="480" height="480">` : esc(m.icon || m.name[0])}</span><span class="who"><b>${esc(m.name)}</b><span>${esc(m.role)}</span></span></button>`).join("")}</div>` },
   resources: { title: "Resources", html: () => `
     <p class="lead">Everything you need beside the 8 steps.</p>
     <h3>Lab report checklist</h3>
